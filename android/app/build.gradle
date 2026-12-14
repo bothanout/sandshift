@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' }
+
+def kp = new Properties()
+def kpFile = rootProject.file('keystore.properties')
+if (kpFile.exists()) {
+  kpFile.withInputStream { kp.load(it) }
+}
+
+android {
+  namespace 'com.sandshift.heavymachinery'
+  compileSdk 34
+
+  defaultConfig {
+    applicationId 'com.sandshift.heavymachinery'
+    minSdk 23
+    targetSdk 34
+    versionCode 1
+    versionName '1.0.0'
+  }
+
+  signingConfigs {
+    release {
+      if (kpFile.exists()) {
+        storeFile rootProject.file(kp.getProperty('storeFile'))
+        storePassword kp.getProperty('storePassword')
+        keyAlias kp.getProperty('keyAlias')
+        keyPassword kp.getProperty('keyPassword')
+      }
+    }
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+      shrinkResources false
+      signingConfig signingConfigs.release
+    }
+    debug {
+      if (kpFile.exists()) signingConfig signingConfigs.release
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+
+  packagingOptions { jniLibs { useLegacyPackaging false } }
+  lint { abortOnError false }
+}
+
+dependencies {
+  implementation 'com.google.android.gms:play-services-ads:23.2.0'
+}
