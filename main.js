@@ -949,13 +949,15 @@ function updateCamera(dt) {
   const aspect = innerWidth / innerHeight;
   const fit = aspect < 1 ? Math.min(1.95, Math.pow(1 / aspect, 0.8)) : 1;
   const r = cam.radius * fit;
+  // portrait: shift the framing toward the hopper so the dump target stays in view
+  const fx = cam.focus.x + (aspect < 1 ? 1.1 : 0);
   const cp = Math.cos(cam.phi), sp = Math.sin(cam.phi);
   camera.position.set(
-    cam.focus.x + r * cp * Math.sin(cam.theta),
+    fx + r * cp * Math.sin(cam.theta),
     cam.focus.y + r * sp,
     cam.focus.z + r * cp * Math.cos(cam.theta)
   );
-  camera.lookAt(cam.focus);
+  camera.lookAt(fx, cam.focus.y, cam.focus.z);
   sky.position.copy(camera.position);
 }
 
