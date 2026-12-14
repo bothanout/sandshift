@@ -1,54 +1,85 @@
 # Sandshift 3D
 
-A dig-site sandbox that runs in a phone browser. One excavator, one pile of sand that
-behaves like sand, one hopper to fill.
+A heavy machinery dig-site game that runs on a phone, offline, in a WebView.
 
-Live: https://bothanout.github.io/sandshift/
+Three machines, four materials that behave differently, twelve levels and a free site.
 
 ## The loop
 
-1. Swing the arm over the pile, drop the bucket in, curl it to take a bite.
-2. Lift, swing to the hopper, open the bucket and pour it in.
-3. The hopper fills up. Fill it to the target and the level goes up with a bigger load.
-   Fresh sand is dropped on the site so there is always something to dig.
+Swing the arm over the pile, sink the bucket, curl it to take a bite, then swing to the
+hopper and open up. Material is a height field, not a static mesh: every cell carries a
+material and relaxes toward its own angle of repose, so sand slumps at 34 degrees, clay
+stands at 52, gravel at 41 and snow runs at 26. A deep cut caves in behind the bucket,
+and what you dump slides where it wants.
 
-Sand is not a static mesh. It is a height field that relaxes toward a 34 degree angle of
-repose every frame, so a deep cut caves in, a pile slumps, and material you dump slides
-where it wants to. Digging removes volume from under the bucket lip and adds it to the
-bucket load (1.6 m3 max); opening the bucket pours it back into the field or into the
-hopper.
+## Machines
+
+- **Excavator** - tracks, slewing turret, boom, arm, 1.6 m3 bucket. Digs and dumps.
+- **Loader** - wheeled, front bucket, 2.1 m3. Scoop by driving into a pile with the bucket
+  low and curling back; lift and dump over the hopper or the truck bed.
+- **Dump truck** - 7 m3 bed, tips off the back. Park it under the excavator, then drive it
+  to the hopper and tip.
 
 ## Controls
 
-- Left stick: swing the cab (x) and raise/lower the boom (y).
-- Right stick: arm in/out (y) and bucket curl/dump (x).
-- Drag the scene to orbit, pinch or wheel to zoom, VIEW cycles site / bucket / top.
-- Desktop: W A S D for swing and boom, Q E for the arm, Z X for the bucket.
+- Left stick: swing + boom (excavator) / steer + drive (loader, truck)
+- Right stick: arm + bucket (excavator) / lift + curl (loader) / bed tip (truck)
+- Drag to orbit, pinch to zoom, VIEW cycles site / close / top
+- Desktop: WASD, Q E, Z X
 
-## Render stack
+## Levels
 
-The same stack as the car wash demo and the render starter:
+Twelve levels with a goal and a three-star time, plus a free site with everything
+unlocked. Progress, stars and best times are saved locally. Level 4 and up hand you more
+than one machine; the chips at the top left switch between them.
 
-- `ACESFilmicToneMapping` with exposure, `SRGBColorSpace` output
-- PMREM environment from `RoomEnvironment` for the paint and steel reflections
-- Directional sun with PCF soft shadows (2048 map, normal bias)
-- `EffectComposer` with `RenderPass` + `UnrealBloomPass` + `OutputPass`, plus a small
-  grade pass (vignette and a touch of saturation)
+## Sound
 
-Everything is procedural: the sand albedo and its normal map, the asphalt, the dust
-sprite and the machine are all built at load. No downloaded models, no textures, no
-audio files (the engine and sand crunch are synthesised with WebAudio).
+Everything is synthesised with WebAudio: a diesel engine that follows the load, a
+hydraulic whine on arm movement, granular dig and pour sounds coloured per material, a
+thud when material lands, and a wind bed. No audio files.
+
+## Ads
+
+One native banner, below the game, drawn by the Android shell (Google Mobile Ads). The
+page is told the banner height so the HUD never sits under it. The build ships with
+Google's test app id and test banner unit; Sandshift gets its own AdMob app before the
+first Play release.
 
 ## Files
 
-- `index.html` - page shell, HUD, styles, import map
-- `main.js` - the whole game: sand field, machine rig, hopper, input, loop
+- `index.html` - page shell, all screens and styles
+- `src/config.js` - field size, material table, capacities
+- `src/field.js` - the material height field (dig, pour, relax, queries)
+- `src/machines.js` - the three machines, built from boxes and cylinders
+- `src/world.js` - renderer, sky, lights, procedural textures, site dressing, dust
+- `src/audio.js` - the WebAudio synth
+- `src/levels.js` - the twelve levels and the free site
+- `src/main.js` - screens, level flow, input, camera, interactions, HUD
+- `vendor/` - three.js r187 with its postprocessing addons, vendored so the game runs
+  with no network at all
+- `android/` - the Android shell (WebView + AdMob banner)
 
-## Params
+## Build the APK
 
-- `?ui=0` hides the HUD (used for screenshots)
-- `?auto=1` runs a scripted dig/dump cycle (attract mode)
-- `?cam=site|close|top` picks the starting camera
+Needs JDK 17 and an Android SDK with platform 34 and build-tools 34.
 
-three@0.187.0 is loaded from jsDelivr, so the page needs a network connection the first
-time it loads.
+```
+cd android
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+# keystore.properties next to this file, with storeFile/storePassword/keyAlias/keyPassword
+./gradlew assembleRelease
+```
+
+`app/build/outputs/apk/release/app-release.apk` comes out signed with the keystore named
+in `keystore.properties`. Every game and app is signed with the old `myKeyStore.keystore`
+from Drive; never create a new keystore. The keystore and its passwords are never
+committed to this repository.
+
+## Serve it in a browser
+
+```
+python3 -m http.server 8080
+```
+
+then open http://localhost:8080/ (ES modules need http, not file://).

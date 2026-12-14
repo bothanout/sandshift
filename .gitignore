@@ -1,0 +1,11 @@
+android/keystore.properties
+android/*.keystore
+android/*.jks
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+node_modules/
+test*.js
+debug*.js
+android/app/src/main/assets/
